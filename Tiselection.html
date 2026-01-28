@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tri par Sélection</title>
+    <link href="./style.css" rel="stylesheet">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Outfit:wght@300;500;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --neon-blue: #00f2ff;
+            --neon-pink: #ff0099;
+            --neon-green: #00ff9d;
+            --neon-yellow: #ffdd00;
+            --glass-bg: rgba(255, 255, 255, 0.07);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at top left, #1a1a2e, #16213e, #0f0c29);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* Animated Background Stars */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                radial-gradient(white, rgba(255, 255, 255, .2) 2px, transparent 3px),
+                radial-gradient(white, rgba(255, 255, 255, .15) 1px, transparent 2px),
+                radial-gradient(white, rgba(255, 255, 255, .1) 2px, transparent 3px);
+            background-size: 550px 550px, 350px 350px, 250px 250px;
+            background-position: 0 0, 40px 60px, 130px 270px;
+            opacity: 0.6;
+            z-index: -1;
+            animation: starsMove 120s linear infinite;
+        }
+
+        /* Repeated Background Pattern with Opacity */
+        body::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Hexagon Tech Pattern */
+
+            opacity: 0.15;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        @keyframes starsMove {
+            from {
+                background-position: 0 0, 40px 60px, 130px 270px;
+            }
+
+            to {
+                background-position: 550px 550px, 390px 410px, 680px 820px;
+            }
+        }
+
+        /* Glassmorphism Panel Class */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--glass-shadow);
+        }
+
+        /* Typography Override for Titles */
+        h1,
+        h2,
+        h3 {
+            font-family: 'Fredoka', sans-serif;
+            letter-spacing: 0.5px;
+        }
+
+        /* Conteneur des boîtes */
+        .array-container {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            height: 320px;
+            gap: 24px;
+            margin-bottom: 60px;
+            position: relative;
+            padding: 0 20px;
+        }
+
+        /* Style des boîtes (Energy Cells) */
+        .box {
+            width: 90px;
+            background: linear-gradient(180deg, rgba(59, 130, 246, 0.8) 0%, rgba(37, 99, 235, 1) 100%);
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 50px;
+            font-weight: 600;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.3);
+            transition: height 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
+                background-color 0.3s ease,
+                border-color 0.3s ease,
+                transform 0.3s ease,
+                box-shadow 0.3s ease;
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            z-index: 10;
+        }
+
+        /* États des boîtes */
+        .box.sorted {
+            background: linear-gradient(180deg, #4ade80 0%, #22c55e 100%);
+            box-shadow: 0 0 20px rgba(34, 197, 94, 0.6), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+            border-color: #86efac;
+        }
+
+        .box.comparing {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            transform: translateY(-15px);
+            box-shadow: 0 15px 25px rgba(245, 158, 11, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+            border-color: #fcd34d;
+        }
+
+        .box.min-candidate {
+            background: linear-gradient(180deg, #f472b6 0%, #e11d48 100%);
+            transform: scale(1.1);
+            z-index: 20;
+            box-shadow: 0 0 30px rgba(225, 29, 72, 0.7), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+            border-color: #fda4af;
+        }
+
+        .box.current-i {
+            /* Visual indicator moved to pointer */
+        }
+
+        /* Styles pour les pointeurs i et j */
+        .pointer {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 700;
+            font-size: 30px;
+            z-index: 30;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+            letter-spacing: 1px;
+        }
+
+        .pointer-icon {
+            font-size: 24px;
+            line-height: 1;
+            margin-bottom: -2px;
+            filter: drop-shadow(0 0 5px currentColor);
+        }
+
+        .pointer-i {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .pointer-j {
+            color: var(--neon-yellow);
+            text-shadow: 0 0 10px var(--neon-yellow);
+        }
+
+        /* Pointeur Min (en haut) */
+        .pointer-min {
+            position: absolute;
+            top: -55px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--neon-pink);
+            z-index: 30;
+            animation: dropIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-shadow: 0 0 10px var(--neon-pink);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .pointer-min-icon {
+            font-size: 35px;
+            line-height: 1;
+            margin-top: -8px;
+            filter: drop-shadow(0 0 5px currentColor);
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        @keyframes dropIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-15px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* Zone de message */
+        .mascot-message {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 20px;
+            border-radius: 20px;
+            border-left: 5px solid var(--neon-blue);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            font-size: 40px;
+            color: #fff;
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            filter: grayscale(80%);
+            transform: none !important;
+        }
+
+        /* Modern Button Styles */
+        .btn-modern {
+            position: relative;
+            overflow: hidden;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(5px);
+        }
+
+        .btn-modern::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(rgba(255, 255, 255, 0.2), transparent);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .btn-modern:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-modern:hover::after {
+            opacity: 1;
+        }
+
+        .btn-modern:active {
+            transform: scale(0.98);
+        }
+
+        .btn-shuffle {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        }
+
+        .btn-auto {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Slider Customization */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: var(--neon-blue);
+            cursor: pointer;
+            margin-top: -8px;
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body class="p-4 md:p-6 lg:p-8 select-none h-screen flex flex-col justify-center">
+
+    <!-- En-tête -->
+    <header class="text-center mb-6 flex-shrink-0 relative z-10">
+        <h1
+            class="text-4xl md:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-500 mb-2 drop-shadow-sm">
+            Tri Par Sélection</h1>
+        <p class="text-slate-300 text-lg font-light tracking-wide">by walid jadla</p>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <main
+        class="w-full max-w-[2000px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch flex-grow max-h-[600px]">
+
+        <!-- COLONNE GAUCHE: Principe -->
+        <div
+            class="lg:col-span-3 order-2 lg:order-1 glass-panel p-6 flex flex-col justify-center transform transition hover:scale-[1.02] duration-300">
+            <h3
+                class="text-2xl font-bold text-cyan-300 mb-6 text-center tracking-widest uppercase text-sm border-b border-white/10 pb-2">
+                Principe de Tri</h3>
+            <ul class="space-y-6 text-slate-200">
+                <li class="flex items-center gap-4 group">
+                    <span
+                        class="bg-gradient-to-br from-pink-500 to-red-600 text-white rounded-xl w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold shadow-lg shadow-pink-500/30 group-hover:scale-110 transition">1</span>
+                    <span class="text-2xl font-light">Trouver le <strong
+                            class="text-pink-400 font-bold block text-lg">Plus Petit</strong> élément.</span>
+                </li>
+                <li class="flex items-center gap-4 group">
+                    <span
+                        class="bg-gradient-to-br from-blue-500 to-cyan-600 text-white rounded-xl w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold shadow-lg shadow-blue-500/30 group-hover:scale-110 transition">2</span>
+                    <span class="text-2xl font-light">L'échanger avec la <strong
+                            class="text-cyan-600 font-bold block text-lg">Première</strong> position.</span>
+                </li>
+                <li class="flex items-center gap-4 group">
+                    <span
+                        class="bg-gradient-to-br from-purple-500 to-indigo-600 text-white rounded-xl w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold shadow-lg shadow-purple-500/30 group-hover:scale-110 transition">3</span>
+                    <span class="text-2xl font-light">Répéter jusqu'à ce que tout soit <strong
+                            class="text-purple-400 font-bold block text-lg">Trié</strong>.</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- COLONNE CENTRALE: Visualisation -->
+        <div
+            class="lg:col-span-6 order-1 lg:order-2 glass-panel p-2 flex flex-col justify-between relative overflow-hidden">
+            <!-- Decorative Glow behind -->
+            <div
+                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] bg-blue-500/20 blur-[100px] rounded-full pointer-events-none">
+            </div>
+
+            <div id="array-container" class="array-container mt-12 flex-grow">
+                <!-- Les boîtes seront générées ici par JS -->
+            </div>
+
+            <!-- Zone de narration -->
+            <div class="p-4 relative z-10">
+                <div class="mascot-message">
+                    <span id="message-text">🚀 Prêt ? Appuie sur "Mélanger" !</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLONNE DROITE: Contrôles -->
+        <div class="lg:col-span-3 order-3 lg:order-3 flex flex-col gap-5 justify-center">
+
+            <!-- Carte de Contrôle -->
+            <div class="glass-panel p-6 flex flex-col gap-4">
+                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Commandes</h3>
+
+                <!-- Bouton Mélanger (Gros) -->
+                <button id="btn-shuffle" onclick="resetArray()"
+                    class="btn-modern btn-shuffle py-4 text-lg flex items-center justify-center gap-2">
+                    <span class="text-2xl">🎲</span> Mélanger
+                </button>
+
+                <!-- Rangée de contrôle Lecture -->
+                <div class="flex flex-col gap-3">
+                    <button id="btn-auto" onclick="startAuto()"
+                        class="btn-modern btn-auto py-3 flex items-center justify-center gap-2">
+                        <span>▶</span> Lecture Auto
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="btn-stop" onclick="stopAuto()" disabled
+                            class="btn-modern btn-stop py-3 flex items-center justify-center gap-2">
+                            <span>🛑</span> Stop
+                        </button>
+                        <button id="btn-next" onclick="nextStep()"
+                            class="btn-modern btn-next py-3 flex items-center justify-center gap-2">
+                            <span>⏭</span> Étape
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Carte Vitesse -->
+            <div class="glass-panel p-5">
+                <div class="flex justify-between w-full text-cyan-300 text-xs font-bold uppercase tracking-wider mb-3">
+                    <span>Lent</span>
+                    <span>Vitesse</span>
+                    <span>Rapide</span>
+                </div>
+                <div class="relative flex items-center">
+                    <input type="range" id="speed-slider" min="0" max="2000" value="0">
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+
+
+    <script>
+        // --- Configuration ---
+        const container = document.getElementById("array-container");
+        const messageText = document.getElementById("message-text");
+
+        // Boutons
+        const btnShuffle = document.getElementById("btn-shuffle");
+        const btnAuto = document.getElementById("btn-auto");
+        const btnStop = document.getElementById("btn-stop");
+        const btnNext = document.getElementById("btn-next");
+
+        let array = [];
+        let isSorting = false;
+        let isAutoMode = false;
+        let manualNextTrigger = null;
+        let abortController = null;
+
+        const NUM_BARS = 6;
+
+        // Fonction pour le délai (pause)
+        function getDelayMs() {
+            const val = document.getElementById('speed-slider').value;
+            // Valeur haute slider (2000) = Délai court (100ms)
+            // Valeur basse slider (100) = Délai long (2100ms)
+            return 2100 - val;
+        }
+
+        async function waitCheckpoint() {
+            if (isAutoMode) {
+                const delay = getDelayMs();
+                await new Promise(resolve => setTimeout(resolve, delay));
+
+                if (!isAutoMode) {
+                    return new Promise(resolve => {
+                        manualNextTrigger = resolve;
+                        updateButtonsState();
+                    });
+                }
+            } else {
+                return new Promise(resolve => {
+                    manualNextTrigger = resolve;
+                    updateButtonsState();
+                });
+            }
+        }
+
+        // --- Fonctions d'Utilité ---
+
+        function generateRandomArray() {
+            array = [];
+            for (let i = 0; i < NUM_BARS; i++) {
+                array.push(Math.floor(Math.random() * 89) + 10);
+            }
+        }
+
+        function renderArray(highlightIndices = {}, sortedIndex = -1) {
+            container.innerHTML = "";
+
+            array.forEach((value, idx) => {
+                const box = document.createElement("div");
+                box.classList.add("box");
+                box.style.height = `${80 + (value * 2)}px`; // Un peu plus grand pour le nouveau design
+                box.innerText = value;
+
+                if (idx < sortedIndex && sortedIndex !== -1) box.classList.add("sorted");
+                if (idx === highlightIndices.minIdx) box.classList.add("min-candidate");
+                if (idx === highlightIndices.compareIdx) box.classList.add("comparing");
+                if (idx === highlightIndices.currentI) {
+                    // L'indicateur visuel est maintenant géré par le pointeur, mais on peut ajouter une lueur subtile
+                    box.style.boxShadow = "0 0 15px rgba(59, 130, 246, 0.6)";
+                }
+
+                // Pointeur Min (Haut)
+                if (idx === highlightIndices.minIdx) {
+                    const ptr = document.createElement("div");
+                    ptr.className = "pointer-min";
+                    ptr.innerHTML = `Min<span class="pointer-min-icon">▼</span>`;
+                    box.appendChild(ptr);
+                }
+
+                // Pointeur i (Bas)
+                if (idx === highlightIndices.currentI) {
+                    const ptr = document.createElement("div");
+                    ptr.className = "pointer pointer-i";
+                    ptr.innerHTML = `<span class="pointer-icon">▲</span>i`;
+                    box.appendChild(ptr);
+                }
+
+                // Pointeur j (Bas)
+                if (idx === highlightIndices.compareIdx) {
+                    const ptr = document.createElement("div");
+                    ptr.className = "pointer pointer-j";
+                    ptr.innerHTML = `<span class="pointer-icon">▲</span>j`;
+                    box.appendChild(ptr);
+                }
+
+                container.appendChild(box);
+            });
+        }
+
+        function updateMessage(text, type = "info") {
+            messageText.innerText = text;
+
+            // Couleurs de bordure pour le message
+            const parent = messageText.parentElement;
+
+            // Reset base classes
+            parent.style.borderLeftWidth = "5px";
+            parent.style.borderLeftStyle = "solid";
+
+            if (type === "success") {
+                parent.style.borderLeftColor = "#22c55e"; // Green
+                parent.style.background = "rgba(34, 197, 94, 0.15)";
+            } else if (type === "action") {
+                parent.style.borderLeftColor = "#f59e0b"; // Amber/Orange
+                parent.style.background = "rgba(245, 158, 11, 0.15)";
+            } else {
+                parent.style.borderLeftColor = "#00f2ff"; // Neon Blue
+                parent.style.background = "rgba(15, 23, 42, 0.6)";
+            }
+        }
+
+        function updateButtonsState() {
+            if (!isSorting) {
+                btnShuffle.disabled = false;
+                btnAuto.disabled = false;
+                btnNext.disabled = false;
+                btnStop.disabled = true;
+                btnAuto.innerHTML = "<span>▶</span> Lecture Auto";
+            } else {
+                btnShuffle.disabled = true;
+                if (isAutoMode) {
+                    btnAuto.disabled = true;
+                    btnNext.disabled = true;
+                    btnStop.disabled = false;
+                    btnAuto.innerHTML = "<span>▶</span> Lecture...";
+                } else {
+                    btnAuto.disabled = false;
+                    btnNext.disabled = false;
+                    btnStop.disabled = true;
+                    btnAuto.innerHTML = "<span>▶</span> Reprendre";
+                }
+            }
+        }
+
+        // --- Contrôleurs ---
+
+        function startAuto() {
+            isAutoMode = true;
+            if (!isSorting) {
+                startSelectionSort();
+            } else if (manualNextTrigger) {
+                manualNextTrigger();
+                manualNextTrigger = null;
+            }
+            updateButtonsState();
+        }
+
+        function stopAuto() {
+            isAutoMode = false;
+            updateButtonsState();
+        }
+
+        function nextStep() {
+            isAutoMode = false;
+            if (!isSorting) {
+                startSelectionSort();
+            } else if (manualNextTrigger) {
+                manualNextTrigger();
+                manualNextTrigger = null;
+            }
+            updateButtonsState();
+        }
+
+        // --- Logique de Tri ---
+
+        async function startSelectionSort() {
+            if (isSorting && !manualNextTrigger) return;
+            isSorting = true;
+            abortController = new AbortController();
+            const signal = abortController.signal;
+            updateButtonsState();
+
+            try {
+                const n = array.length;
+
+                for (let i = 0; i < n - 1; i++) {
+                    if (signal.aborted) throw new Error("Aborted");
+
+                    let minIdx = i;
+
+                    // Init i
+                    renderArray({ currentI: i, minIdx: minIdx }, i);
+                    updateMessage(`📡 Recherche commence à partir de la case ${array[i]}.`, "info");
+                    await waitCheckpoint();
+
+                    for (let j = i + 1; j < n; j++) {
+                        if (signal.aborted) throw new Error("Aborted");
+
+                        // Comparaison
+                        renderArray({ currentI: i, minIdx: minIdx, compareIdx: j }, i);
+                        updateMessage(`🤔 Comparaison : Est-ce que ${array[j]} est plus petit que ${array[minIdx]} ?`);
+                        await waitCheckpoint();
+
+                        if (array[j] < array[minIdx]) {
+                            minIdx = j;
+                            // Nouveau Min
+                            renderArray({ currentI: i, minIdx: minIdx, compareIdx: j }, i);
+                            updateMessage(`✨ Trouvé ! ${array[j]} est le nouveau plus petit élément !`, "action");
+                            await waitCheckpoint();
+                        }
+                    }
+
+                    if (minIdx !== i) {
+                        if (signal.aborted) throw new Error("Aborted");
+
+                        updateMessage(`⚡ Échange en cours : ${array[i]} ⇄ ${array[minIdx]}...`, "action");
+
+                        // 1. Afficher l'état juste avant l'échange (pour être sûr)
+                        renderArray({ currentI: i, minIdx: minIdx }, i);
+
+                        // Pause pour laisser l'utilisateur lire le message si en mode manuel
+                        await waitCheckpoint();
+
+                        // 2. Animation de mouvement
+                        const boxI = container.children[i];
+                        const boxMin = container.children[minIdx];
+
+                        if (boxI && boxMin) {
+                            const animDuration = Math.max(getDelayMs() * 0.7, 300);
+                            const distance = boxMin.offsetLeft - boxI.offsetLeft;
+
+                            boxI.style.transition = `transform ${animDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+                            boxMin.style.transition = `transform ${animDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+
+                            boxI.style.transform = `translateX(${distance}px)`;
+                            boxMin.style.transform = `translateX(-${distance}px) scale(1.1)`; // Petit effet de zoom pour le min
+
+                            await new Promise(r => setTimeout(r, animDuration));
+                        }
+
+                        // 3. Échange logique des données
+                        let temp = array[i];
+                        array[i] = array[minIdx];
+                        array[minIdx] = temp;
+
+                        // 4. Ré-affichage
+                        renderArray({ currentI: i }, i);
+                        await waitCheckpoint();
+                    } else {
+                        updateMessage(`✅ ${array[i]} est déjà à la bonne place.`, "success");
+                        await waitCheckpoint();
+                    }
+                }
+
+                // Fin
+                renderArray({}, n);
+                updateMessage("🎉 Mission accomplie ! Le tri est terminé.", "success");
+
+            } catch (e) {
+                console.log("Tri arrêté");
+            } finally {
+                isSorting = false;
+                isAutoMode = false;
+                manualNextTrigger = null;
+                updateButtonsState();
+            }
+        }
+
+        function resetArray() {
+            if (isSorting && abortController) {
+                abortController.abort();
+                if (manualNextTrigger) manualNextTrigger();
+            }
+            generateRandomArray();
+            renderArray();
+            updateMessage("🚀 Prêt? Appuie sur Lecture !", "info");
+            isSorting = false;
+            updateButtonsState();
+        }
+
+        // --- Initialisation ---
+        window.onload = () => {
+            resetArray();
+        };
+
+    </script>
+</body>
+
+</html>
